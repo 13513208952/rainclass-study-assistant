@@ -413,12 +413,22 @@
     selected = nodes[Number(list.value)];
     resetConversation();
   });
-  document.addEventListener('click', event => {
-    if (event.isTrusted && event.target.closest?.('.problems-aside .subject-item:not(.active)')) {
+  function onQuestionClick(event) {
+    if (event.isTrusted && event.target.closest?.(`${dsNavigation.answerCard}:not(.active)`)) {
       selected = null;
       resetConversation();
     }
+  }
+
+  // Clicks inside the homework frame don't bubble to the learning page.
+  function watchHomework(frame) {
+    frame?.contentDocument?.addEventListener('click', onQuestionClick, true);
+  }
+  document.addEventListener('click', onQuestionClick, true);
+  document.addEventListener('load', event => {
+    if (event.target.matches?.(ds.exerciseFrame)) watchHomework(event.target);
   }, true);
+  watchHomework(document.querySelector(ds.exerciseFrame));
 
   document.body.append(host);
   browser.storage.onChanged.addListener((changes, area) => {

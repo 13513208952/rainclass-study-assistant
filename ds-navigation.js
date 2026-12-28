@@ -1,7 +1,7 @@
 const dsNavigation = (() => {
   const directory = '.learning-space-student-chapter-nav .nav-list';
   const collapsed = '.nav-item-title:not(.is-expand):has(.expand-icon)';
-  const answerCard = '.problems-aside .aside-body .subject-item';
+  const answerCard = ':is(.answer-card-body, .problems-aside .aside-body) .subject-item';
   const eligible = /^(图文|讨论|作业|article|discussion|homework|assignment)$/i;
 
   function supports(kind, url) {
@@ -107,5 +107,5 @@ const dsNavigation = (() => {
     return '';
   }
 
-  return { supports, next };
+  return { supports, next, answerCard };
 })();

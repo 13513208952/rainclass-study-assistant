@@ -46,9 +46,21 @@
     return video.playbackRate === 2;
   }
 
+  function mutePlayer(video) {
+    // Rain Classroom clears native mute on timeupdate unless its own volume control is muted.
+    const icon = video.closest('.xtplayer').querySelector('.xt_video_player_volume .xt_video_player_common_icon');
+    if (!icon) {
+      video.muted = true;
+      return;
+    }
+    if (!icon.classList.contains('xt_video_player_common_icon_muted')) icon.click();
+    // The player throttles volume writes during initialization, even when the icon has changed.
+    video.volume = 0;
+  }
+
   function begin(video, path) {
     stopObserving();
-    video.muted = true;
+    mutePlayer(video);
     run = { phase: 'playing', video, path, speedPending: !selectDoubleSpeed(video) };
     return run;
   }
