@@ -149,7 +149,11 @@ const questionCapture = (() => {
   const paint = () => new Promise(resolve => requestAnimationFrame(resolve));
 
   async function waitForImages(node) {
-    const images = [...node.querySelectorAll('img')];
+    // Homework markup can contain hidden image copies unrelated to the rendered prompt.
+    const images = [...node.querySelectorAll('img')].filter(img =>
+      rendered(img) && (img.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ?? true) &&
+      (img.currentSrc || img.getAttribute('src')?.trim() || img.getAttribute('srcset')?.trim() ||
+        img.closest('picture')?.querySelector('source[srcset]')));
     const pending = images.filter(img => !img.complete || (img.loading === 'lazy' && !img.naturalWidth));
     const original = pending.map(img => img.getAttribute('loading'));
     try {
@@ -159,7 +163,7 @@ const questionCapture = (() => {
         Promise.allSettled(pending.map(img => img.decode())),
         new Promise(resolve => timer.addEventListener('abort', resolve, { once: true })),
       ]);
-      if (images.some(img => (img.currentSrc || img.hasAttribute('src') || img.hasAttribute('srcset')) && !img.naturalWidth)) {
+      if (images.some(img => !img.naturalWidth)) {
         throw new Error('题目图片尚未加载完成，请等图片显示后重试。');
       }
     } finally {
@@ -183,7 +187,6 @@ const questionCapture = (() => {
         throw new Error('题目页已切换，请回到原题重试。');
       }
     };
-    await waitForImages(node);
     stable();
     const ancestors = context(node);
     const positions = ancestors.filter(({ parent }) => parent)
@@ -193,6 +196,9 @@ const questionCapture = (() => {
     host.setAttribute('data-capturing', '');
     try {
       node.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+      await paint();
+      stable();
+      await waitForImages(node);
       let covered = 0;
       for (let attempts = 0; attempts < maxImages * 4; attempts++) {
         await paint();

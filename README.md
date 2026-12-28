@@ -17,7 +17,7 @@ tips:自行构建版本无mozilla官方签名，安装较为繁琐，如果您�
 无需编译。打包时将 `manifest.json` 放在 ZIP 根目录：
 
 ```sh
-zip rainclass-study-assistant.zip manifest.json playback.js ds-*.js options.html options.css options.js vendor/katex.min.js vendor/KATEX-LICENSE
+sh build.sh rainclass-study-assistant.zip
 ```
 
 `vendor/katex.min.js` 是 [KaTeX 0.19.1](https://github.com/KaTeX/KaTeX/tree/v0.19.1) 官方 npm 发行包中的 `dist/katex.min.js`，未修改；可通过 `npm pack katex@0.19.1` 获取后核对。其许可见 `vendor/KATEX-LICENSE`。

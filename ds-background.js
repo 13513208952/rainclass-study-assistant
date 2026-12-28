@@ -58,7 +58,18 @@ async function askDeepSeek(message, sender) {
     if (turn !== current) messages.push({ role: 'assistant', content: answer });
   }
 
-  let response;
+  // Firefox can idle an MV3 event page after 30s even while fetch is pending.
+  // Checking the source tab resets that timer without resending the question.
+  const cancelled = new AbortController();
+  const checkTab = setInterval(async () => {
+    try {
+      const tab = await browser.tabs.get(sender.tab.id);
+      if (tab.url !== message.url) cancelled.abort();
+    } catch {
+      cancelled.abort();
+    }
+  }, 15000);
+  let response, result;
   try {
     response = await fetch(ds.endpoint, {
       method: 'POST',
@@ -66,19 +77,24 @@ async function askDeepSeek(message, sender) {
       body: JSON.stringify({ model: ds.model, messages, max_tokens: effort === 'none' ? 2000 : 16000,
         thinking: { type: effort === 'none' ? 'disabled' : 'enabled' },
         ...(effort === 'none' ? {} : { reasoning_effort: effort }) }),
-      signal: AbortSignal.timeout(effort === 'none' ? 60000 : 180000),
+      signal: AbortSignal.any([cancelled.signal, AbortSignal.timeout(effort === 'none' ? 60000 : 180000)]),
       redirect: 'error',
       credentials: 'omit',
     });
+    if (response.ok) result = await response.json();
   } catch (error) {
+    if (cancelled.signal.aborted) throw new Error('原题目页已关闭或切换，已取消请求。');
+    if (error instanceof SyntaxError) throw new Error('DeepSeek 返回的内容格式异常。');
     throw new Error(error.name === 'TimeoutError' ? 'DeepSeek 请求超时，请重试。' : '无法连接 DeepSeek，请检查网络。');
+  } finally {
+    clearInterval(checkTab);
   }
   if (!response.ok) {
     const details = { 401: '请检查 API 密钥', 402: '账户余额不足', 403: '请检查密钥权限', 429: '请求过于频繁，请稍后再试' };
     throw new Error(`DeepSeek HTTP ${response.status}${details[response.status] ? `：${details[response.status]}` : ''}`);
   }
   // Filter before the answer reaches either the panel or its conversation history.
-  const answer = cleanDsOutput((await response.json())?.choices?.[0]?.message?.content);
+  const answer = cleanDsOutput(result?.choices?.[0]?.message?.content);
   if (!answer) throw new Error('DeepSeek 没有返回可显示的内容。');
   return { answer: answer.slice(0, 20000) };
 }
