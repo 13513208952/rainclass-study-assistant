@@ -41,7 +41,9 @@ const questionCapture = (() => {
 
   function parts(node) {
     if (node.matches('.problem-common__main')) {
-      return [...node.querySelectorAll(':scope > .problem-common__body')].filter(rendered);
+      // The answer explanation and submission controls are siblings of the prompt too.
+      return [...node.querySelectorAll(':scope > .problem-common__title > .item-type, ' +
+        ':scope > .problem-common__body, :scope > .problem-common__options')].filter(rendered);
     }
     if (node.matches(homeworkGroup)) {
       return [...node.querySelectorAll(':scope > .item-type, :scope > .item-body > div > ' +
